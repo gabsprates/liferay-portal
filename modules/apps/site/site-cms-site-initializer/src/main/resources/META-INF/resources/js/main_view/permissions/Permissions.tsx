@@ -11,7 +11,7 @@ import React, {useState} from 'react';
 
 import Toolbar from '../../common/components/Toolbar';
 import {
-	DEPOT_ENTRY_CLASS_NAME,
+	DEPOT_CLASS_NAME,
 	OBJECT_ENTRY_FOLDER_CLASS_NAME,
 } from '../../common/utils/constants';
 
@@ -45,7 +45,7 @@ function getSectionLabel(className: string, section: SectionType) {
 		return Liferay.Language.get('this-folder');
 	}
 
-	if (className === DEPOT_ENTRY_CLASS_NAME) {
+	if (className === DEPOT_CLASS_NAME) {
 		return Liferay.Language.get('this-space');
 	}
 
