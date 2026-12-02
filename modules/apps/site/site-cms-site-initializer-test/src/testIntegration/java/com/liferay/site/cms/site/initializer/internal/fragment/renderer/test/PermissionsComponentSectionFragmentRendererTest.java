@@ -7,6 +7,7 @@ package com.liferay.site.cms.site.initializer.internal.fragment.renderer.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.depot.constants.DepotConstants;
+import com.liferay.depot.constants.DepotRolesConstants;
 import com.liferay.depot.model.DepotEntry;
 import com.liferay.depot.service.DepotEntryLocalService;
 import com.liferay.fragment.renderer.DefaultFragmentRendererContext;
@@ -24,7 +25,11 @@ import com.liferay.object.test.util.ObjectEntryFolderTestUtil;
 import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.GroupConstants;
+import com.liferay.portal.kernel.model.ResourceConstants;
+import com.liferay.portal.kernel.model.Role;
+import com.liferay.portal.kernel.model.Team;
 import com.liferay.portal.kernel.model.User;
+import com.liferay.portal.kernel.model.role.RoleConstants;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
@@ -33,12 +38,15 @@ import com.liferay.portal.kernel.security.permission.ResourceActionsUtil;
 import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.LayoutLocalService;
+import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
+import com.liferay.portal.kernel.service.TeamLocalService;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
+import com.liferay.portal.kernel.test.util.RoleTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
@@ -104,6 +112,25 @@ public class PermissionsComponentSectionFragmentRendererTest {
 	public void testGetProps() throws Exception {
 		ObjectEntryFolder objectEntryFolder = _addObjectEntryFolder(
 			ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_CONTENTS);
+
+		Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
+
+		_resourcePermissionLocalService.addResourcePermission(
+			TestPropsValues.getCompanyId(), ObjectEntryFolder.class.getName(),
+			ResourceConstants.SCOPE_COMPANY,
+			String.valueOf(TestPropsValues.getCompanyId()), role.getRoleId(),
+			ActionKeys.UPDATE);
+		_resourcePermissionLocalService.addResourcePermission(
+			TestPropsValues.getCompanyId(), ObjectEntryFolder.class.getName(),
+			ResourceConstants.SCOPE_GROUP,
+			String.valueOf(_depotEntry.getGroupId()), role.getRoleId(),
+			ActionKeys.VIEW);
+
+		Team team = _teamLocalService.addTeam(
+			TestPropsValues.getUserId(), _depotEntry.getGroupId(),
+			RandomTestUtil.randomString(), null,
+			ServiceContextTestUtil.getServiceContext());
+
 		String redirect = RandomTestUtil.randomString();
 
 		Map<String, Object> props = _getProps(
@@ -140,6 +167,31 @@ public class PermissionsComponentSectionFragmentRendererTest {
 		Assert.assertEquals(
 			Arrays.asList("subfolders", "contents"),
 			props.get("defaultSections"));
+
+		Map<String, Map<String, Object>> roles = new HashMap<>();
+
+		for (Map<String, Object> roleMap :
+				(Map<String, Object>[])props.get("roles")) {
+
+			roles.put((String)roleMap.get("key"), roleMap);
+		}
+
+		Assert.assertFalse(roles.containsKey(RoleConstants.ADMINISTRATOR));
+		Assert.assertFalse(
+			roles.containsKey(DepotRolesConstants.ASSET_LIBRARY_OWNER));
+		Assert.assertFalse(
+			roles.containsKey(DepotRolesConstants.DESIGN_LIBRARY_OWNER));
+		Assert.assertTrue(roles.containsKey(RoleConstants.GUEST));
+
+		Role teamRole = team.getRole();
+
+		Assert.assertTrue(roles.containsKey(teamRole.getName()));
+
+		Map<String, Object> roleMap = roles.get(role.getName());
+
+		Assert.assertEquals(
+			SetUtil.fromArray(ActionKeys.UPDATE, ActionKeys.VIEW),
+			SetUtil.fromArray((String[])roleMap.get("actions")));
 	}
 
 	@Test
@@ -169,6 +221,8 @@ public class PermissionsComponentSectionFragmentRendererTest {
 		Assert.assertEquals(Collections.emptyMap(), props.get("actions"));
 		Assert.assertEquals(
 			Collections.emptyList(), props.get("defaultSections"));
+		Assert.assertArrayEquals(
+			new Map[0], (Map<String, Object>[])props.get("roles"));
 	}
 
 	@Test
@@ -376,5 +430,11 @@ public class PermissionsComponentSectionFragmentRendererTest {
 
 	@Inject
 	private Portal _portal;
+
+	@Inject
+	private ResourcePermissionLocalService _resourcePermissionLocalService;
+
+	@Inject
+	private TeamLocalService _teamLocalService;
 
 }
