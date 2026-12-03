@@ -113,6 +113,13 @@ public class PermissionsComponentSectionFragmentRendererTest {
 		ObjectEntryFolder objectEntryFolder = _addObjectEntryFolder(
 			ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_CONTENTS);
 
+		Role depotRole = RoleTestUtil.addRole(RoleConstants.TYPE_DEPOT);
+
+		_resourcePermissionLocalService.addResourcePermission(
+			TestPropsValues.getCompanyId(), ObjectEntryFolder.class.getName(),
+			ResourceConstants.SCOPE_GROUP_TEMPLATE, "0", depotRole.getRoleId(),
+			ActionKeys.DELETE);
+
 		Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
 
 		_resourcePermissionLocalService.addResourcePermission(
@@ -186,6 +193,12 @@ public class PermissionsComponentSectionFragmentRendererTest {
 		Role teamRole = team.getRole();
 
 		Assert.assertTrue(roles.containsKey(teamRole.getName()));
+
+		Map<String, Object> depotRoleMap = roles.get(depotRole.getName());
+
+		Assert.assertArrayEquals(
+			new String[] {ActionKeys.DELETE},
+			(String[])depotRoleMap.get("actions"));
 
 		Map<String, Object> roleMap = roles.get(role.getName());
 

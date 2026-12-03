@@ -160,6 +160,12 @@ public class PermissionUtil {
 					themeDisplay.getCompanyId(), className,
 					ResourceConstants.SCOPE_GROUP, String.valueOf(groupId),
 					resourceActions);
+		Map<Long, Set<String>> groupTemplateActionIds =
+			ResourcePermissionLocalServiceUtil.
+				getAvailableResourcePermissionActionIds(
+					themeDisplay.getCompanyId(), className,
+					ResourceConstants.SCOPE_GROUP_TEMPLATE, "0",
+					resourceActions);
 
 		return TransformUtil.transformToArray(
 			RoleLocalServiceUtil.getGroupRolesAndTeamRoles(
@@ -180,6 +186,9 @@ public class PermissionUtil {
 
 				actionIds.addAll(
 					groupActionIds.getOrDefault(
+						role.getRoleId(), Collections.emptySet()));
+				actionIds.addAll(
+					groupTemplateActionIds.getOrDefault(
 						role.getRoleId(), Collections.emptySet()));
 
 				return HashMapBuilder.<String, Object>put(
