@@ -18,11 +18,15 @@ import com.liferay.object.constants.ObjectEntryFolderConstants;
 import com.liferay.object.model.ObjectDefinition;
 import com.liferay.object.model.ObjectEntry;
 import com.liferay.object.model.ObjectEntryFolder;
+import com.liferay.object.rest.filter.factory.FilterFactory;
 import com.liferay.object.service.ObjectDefinitionLocalService;
 import com.liferay.object.service.ObjectEntryFolderLocalService;
 import com.liferay.object.service.ObjectEntryLocalService;
 import com.liferay.object.test.util.ObjectEntryFolderTestUtil;
 import com.liferay.petra.function.transform.TransformUtil;
+import com.liferay.petra.sql.dsl.expression.Predicate;
+import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.GroupConstants;
 import com.liferay.portal.kernel.model.ResourceConstants;
@@ -60,6 +64,7 @@ import com.liferay.portal.test.rule.FeatureFlag;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
+import com.liferay.site.cms.site.initializer.util.CMSDefaultPermissionUtil;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -205,6 +210,30 @@ public class PermissionsComponentSectionFragmentRendererTest {
 		Assert.assertEquals(
 			SetUtil.fromArray(ActionKeys.UPDATE, ActionKeys.VIEW),
 			SetUtil.fromArray((String[])roleMap.get("actions")));
+	}
+
+	@Test
+	@TestInfo("LPD-116792")
+	public void testGetPropsDefaultPermissions() throws Exception {
+		ObjectEntryFolder objectEntryFolder = _addObjectEntryFolder(
+			ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_CONTENTS);
+
+		JSONObject folderJSONObject = _updateDefaultPermissions(
+			objectEntryFolder.getExternalReferenceCode(),
+			ObjectEntryFolder.class.getName(),
+			JSONUtil.put(
+				ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_CONTENTS,
+				JSONUtil.put(
+					RoleConstants.USER,
+					JSONUtil.putAll(ActionKeys.UPDATE, ActionKeys.VIEW))));
+
+		Map<String, Object> props = _getProps(
+			ObjectEntryFolder.class.getName(),
+			objectEntryFolder.getObjectEntryFolderId(),
+			RandomTestUtil.randomString());
+
+		Assert.assertEquals(
+			folderJSONObject.toMap(), props.get("defaultPermissions"));
 	}
 
 	@Test
@@ -413,6 +442,29 @@ public class PermissionsComponentSectionFragmentRendererTest {
 		return objectEntryFolder.getObjectEntryFolderId();
 	}
 
+	private JSONObject _updateDefaultPermissions(
+			String classExternalReferenceCode, String className,
+			JSONObject defaultPermissionsJSONObject)
+		throws Exception {
+
+		ObjectEntry objectEntry = CMSDefaultPermissionUtil.fetchObjectEntry(
+			TestPropsValues.getCompanyId(), TestPropsValues.getUserId(),
+			classExternalReferenceCode, className, _filterFactory);
+
+		String externalReferenceCode = null;
+
+		if (objectEntry != null) {
+			externalReferenceCode = objectEntry.getExternalReferenceCode();
+		}
+
+		CMSDefaultPermissionUtil.addOrUpdateObjectEntry(
+			externalReferenceCode, TestPropsValues.getCompanyId(),
+			TestPropsValues.getUserId(), classExternalReferenceCode, className,
+			defaultPermissionsJSONObject, _depotEntry.getGroupId(), null);
+
+		return defaultPermissionsJSONObject;
+	}
+
 	@Inject
 	private CompanyLocalService _companyLocalService;
 
@@ -420,6 +472,9 @@ public class PermissionsComponentSectionFragmentRendererTest {
 
 	@Inject
 	private DepotEntryLocalService _depotEntryLocalService;
+
+	@Inject(filter = "filter.factory.key=default")
+	private FilterFactory<Predicate> _filterFactory;
 
 	@Inject(
 		filter = "component.name=com.liferay.site.cms.site.initializer.internal.fragment.renderer.PermissionsComponentSectionFragmentRenderer"
