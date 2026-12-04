@@ -7,8 +7,10 @@ import {
 	Action,
 	ActionsMap,
 	DefaultAssetTypes,
+	RoleSelectedActions,
 } from '../../default_permission/DefaultPermissionTypes';
 import {PermissionsSection} from '../PermissionsPageConfig';
+import {DefaultPermissionsLoader} from '../createDefaultPermissionsLoader';
 
 export default class SubfoldersDefaultPermissionSection
 	implements PermissionsSection
@@ -17,7 +19,19 @@ export default class SubfoldersDefaultPermissionSection
 	readonly key = 'subfolders';
 	readonly label = Liferay.Language.get('subfolders');
 
-	constructor(actions: ActionsMap) {
+	private readonly loadDefaultPermissions: DefaultPermissionsLoader;
+
+	constructor(
+		actions: ActionsMap,
+		loadDefaultPermissions: DefaultPermissionsLoader
+	) {
 		this.actions = actions[DefaultAssetTypes.OBJECT_ENTRY_FOLDERS] || [];
+		this.loadDefaultPermissions = loadDefaultPermissions;
+	}
+
+	async loadValues(): Promise<RoleSelectedActions> {
+		const defaultPermissions = await this.loadDefaultPermissions();
+
+		return defaultPermissions[DefaultAssetTypes.OBJECT_ENTRY_FOLDERS] || {};
 	}
 }

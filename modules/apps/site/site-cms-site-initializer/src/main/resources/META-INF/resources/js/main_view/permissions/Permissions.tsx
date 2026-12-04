@@ -26,6 +26,7 @@ import './Permissions.scss';
 interface PermissionsProps {
 	actions: ActionsMap;
 	backURL: string;
+	classExternalReferenceCode: string;
 	className: string;
 	classPK: number;
 	defaultSections: DefaultSection[];
@@ -35,6 +36,7 @@ interface PermissionsProps {
 export default function Permissions({
 	actions,
 	backURL,
+	classExternalReferenceCode,
 	className,
 	classPK,
 	defaultSections,
@@ -53,11 +55,18 @@ export default function Permissions({
 		() =>
 			getPermissionsPageConfig({
 				actions,
+				classExternalReferenceCode,
 				className,
 				classPK,
 				defaultSections,
 			}),
-		[actions, className, classPK, defaultSections]
+		[
+			actions,
+			classExternalReferenceCode,
+			className,
+			classPK,
+			defaultSections,
+		]
 	);
 
 	const activeSection =

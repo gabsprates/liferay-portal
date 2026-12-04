@@ -7,8 +7,10 @@ import {
 	Action,
 	ActionsMap,
 	DefaultAssetTypes,
+	RoleSelectedActions,
 } from '../../default_permission/DefaultPermissionTypes';
 import {PermissionsSection} from '../PermissionsPageConfig';
+import {DefaultPermissionsLoader} from '../createDefaultPermissionsLoader';
 
 export default class ContentsDefaultPermissionSection
 	implements PermissionsSection
@@ -17,7 +19,19 @@ export default class ContentsDefaultPermissionSection
 	readonly key = 'contents';
 	readonly label = Liferay.Language.get('contents');
 
-	constructor(actions: ActionsMap) {
+	private readonly loadDefaultPermissions: DefaultPermissionsLoader;
+
+	constructor(
+		actions: ActionsMap,
+		loadDefaultPermissions: DefaultPermissionsLoader
+	) {
 		this.actions = actions[DefaultAssetTypes.L_CONTENTS] || [];
+		this.loadDefaultPermissions = loadDefaultPermissions;
+	}
+
+	async loadValues(): Promise<RoleSelectedActions> {
+		const defaultPermissions = await this.loadDefaultPermissions();
+
+		return defaultPermissions[DefaultAssetTypes.L_CONTENTS] || {};
 	}
 }

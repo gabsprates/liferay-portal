@@ -11,6 +11,9 @@ import {
 	PermissionsPageConfig,
 	PermissionsSection,
 } from './PermissionsPageConfig';
+import createDefaultPermissionsLoader, {
+	DefaultPermissionsLoader,
+} from './createDefaultPermissionsLoader';
 import ContentsDefaultPermissionSection from './sections/ContentsDefaultPermissionSection';
 import FilesDefaultPermissionSection from './sections/FilesDefaultPermissionSection';
 import FolderOwnPermissionSection from './sections/FolderOwnPermissionSection';
@@ -18,17 +21,27 @@ import SubfoldersDefaultPermissionSection from './sections/SubfoldersDefaultPerm
 
 function getDefaultSection(
 	actions: ActionsMap,
-	defaultSection: DefaultSection
+	defaultSection: DefaultSection,
+	loadDefaultPermissions: DefaultPermissionsLoader
 ): PermissionsSection {
 	if (defaultSection === 'contents') {
-		return new ContentsDefaultPermissionSection(actions);
+		return new ContentsDefaultPermissionSection(
+			actions,
+			loadDefaultPermissions
+		);
 	}
 
 	if (defaultSection === 'files') {
-		return new FilesDefaultPermissionSection(actions);
+		return new FilesDefaultPermissionSection(
+			actions,
+			loadDefaultPermissions
+		);
 	}
 
-	return new SubfoldersDefaultPermissionSection(actions);
+	return new SubfoldersDefaultPermissionSection(
+		actions,
+		loadDefaultPermissions
+	);
 }
 
 function getOwnSection(
@@ -49,20 +62,31 @@ function getOwnSection(
 
 export default function getPermissionsPageConfig({
 	actions,
+	classExternalReferenceCode,
 	className,
 	classPK,
 	defaultSections,
 }: {
 	actions: ActionsMap;
+	classExternalReferenceCode: string;
 	className: string;
 	classPK: number;
 	defaultSections: DefaultSection[];
 }): PermissionsPageConfig {
+	const loadDefaultPermissions = createDefaultPermissionsLoader({
+		classExternalReferenceCode,
+		className,
+	});
+
 	return {
 		sections: [
 			getOwnSection(actions, className, classPK),
 			...defaultSections.map((defaultSection) =>
-				getDefaultSection(actions, defaultSection)
+				getDefaultSection(
+					actions,
+					defaultSection,
+					loadDefaultPermissions
+				)
 			),
 		],
 	};
