@@ -11,6 +11,8 @@ const FILE_ACTIONS = [{key: 'DOWNLOAD', label: 'Download'}];
 
 const FOLDER_ACTIONS = [{key: 'ADD_ENTRY', label: 'Add Entry'}];
 
+const SPACE_ACTIONS = [{key: 'ASSIGN_MEMBERS', label: 'Assign Members'}];
+
 function getSectionActions(
 	sections: ReturnType<typeof getPermissionsPageConfig>['sections']
 ) {
@@ -35,6 +37,27 @@ describe('getPermissionsPageConfig', () => {
 		expect(getSectionActions(sections)).toEqual({
 			'contents': CONTENT_ACTIONS,
 			'own-permissions': FOLDER_ACTIONS,
+			'subfolders': FOLDER_ACTIONS,
+		});
+	});
+
+	it('gives each space section the actions of its type', () => {
+		const {sections} = getPermissionsPageConfig({
+			actions: {
+				L_CONTENTS: CONTENT_ACTIONS,
+				L_FILES: FILE_ACTIONS,
+				OBJECT_ENTRY_FOLDERS: FOLDER_ACTIONS,
+				SPACE: SPACE_ACTIONS,
+			},
+			className: 'com.liferay.depot.model.DepotEntry',
+			classPK: 1,
+			defaultSections: ['subfolders', 'contents', 'files'],
+		});
+
+		expect(getSectionActions(sections)).toEqual({
+			'contents': CONTENT_ACTIONS,
+			'files': FILE_ACTIONS,
+			'own-permissions': SPACE_ACTIONS,
 			'subfolders': FOLDER_ACTIONS,
 		});
 	});

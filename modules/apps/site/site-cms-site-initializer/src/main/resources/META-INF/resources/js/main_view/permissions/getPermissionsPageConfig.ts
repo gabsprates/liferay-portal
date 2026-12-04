@@ -3,7 +3,10 @@
  * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
  */
 
-import {OBJECT_ENTRY_FOLDER_CLASS_NAME} from '../../common/utils/constants';
+import {
+	DEPOT_CLASS_NAME,
+	OBJECT_ENTRY_FOLDER_CLASS_NAME,
+} from '../../common/utils/constants';
 import {
 	ActionsMap,
 	DefaultAssetTypes,
@@ -18,6 +21,7 @@ import ContentsDefaultPermissionSection from './sections/ContentsDefaultPermissi
 import FileOwnPermissionSection from './sections/FileOwnPermissionSection';
 import FilesDefaultPermissionSection from './sections/FilesDefaultPermissionSection';
 import FolderOwnPermissionSection from './sections/FolderOwnPermissionSection';
+import SpaceOwnPermissionSection from './sections/SpaceOwnPermissionSection';
 import SubfoldersDefaultPermissionSection from './sections/SubfoldersDefaultPermissionSection';
 
 function getDefaultSection(
@@ -42,6 +46,10 @@ function getOwnSection(
 ): PermissionsSection {
 	if (className === OBJECT_ENTRY_FOLDER_CLASS_NAME) {
 		return new FolderOwnPermissionSection(actions, classPK);
+	}
+
+	if (className === DEPOT_CLASS_NAME) {
+		return new SpaceOwnPermissionSection(actions);
 	}
 
 	if (actions[DefaultAssetTypes.L_FILES]) {

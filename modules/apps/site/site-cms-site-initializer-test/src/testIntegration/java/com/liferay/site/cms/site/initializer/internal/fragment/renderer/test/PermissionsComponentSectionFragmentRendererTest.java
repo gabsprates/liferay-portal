@@ -249,6 +249,26 @@ public class PermissionsComponentSectionFragmentRendererTest {
 	}
 
 	@Test
+	@TestInfo("LPD-114063")
+	public void testGetPropsWithDepotEntry() throws Exception {
+		Map<String, Object> props = _getProps(
+			DepotEntry.class.getName(), _depotEntry.getDepotEntryId(),
+			RandomTestUtil.randomString());
+
+		Map<String, Map<String, Object>[]> actions =
+			(Map<String, Map<String, Object>[]>)props.get("actions");
+
+		Assert.assertEquals(
+			SetUtil.fromArray(
+				ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_CONTENTS,
+				ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_FILES,
+				"OBJECT_ENTRY_FOLDERS", "SPACE"),
+			actions.keySet());
+
+		_assertActions(actions.get("SPACE"), DepotEntry.class.getName());
+	}
+
+	@Test
 	@TestInfo("LPD-116791")
 	public void testGetPropsWithFilesObjectEntryFolder() throws Exception {
 		ObjectEntryFolder objectEntryFolder = _addObjectEntryFolder(
