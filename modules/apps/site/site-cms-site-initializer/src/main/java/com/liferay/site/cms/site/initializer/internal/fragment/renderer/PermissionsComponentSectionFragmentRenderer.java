@@ -6,6 +6,7 @@
 package com.liferay.site.cms.site.initializer.internal.fragment.renderer;
 
 import com.liferay.depot.model.DepotEntry;
+import com.liferay.depot.service.DepotEntryLocalService;
 import com.liferay.fragment.renderer.FragmentRenderer;
 import com.liferay.fragment.renderer.FragmentRendererContext;
 import com.liferay.object.constants.ObjectDefinitionConstants;
@@ -21,6 +22,7 @@ import com.liferay.petra.sql.dsl.expression.Predicate;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
@@ -204,7 +206,17 @@ public class PermissionsComponentSectionFragmentRenderer
 
 		JSONObject jsonObject = null;
 
-		if (Objects.equals(className, ObjectEntryFolder.class.getName())) {
+		if (Objects.equals(className, DepotEntry.class.getName())) {
+			DepotEntry depotEntry = _depotEntryLocalService.getDepotEntry(
+				classPK);
+
+			Group group = depotEntry.getGroup();
+
+			jsonObject = CMSDefaultPermissionUtil.getJSONObject(
+				group.getCompanyId(), group.getCreatorUserId(),
+				group.getExternalReferenceCode(), className, _filterFactory);
+		}
+		else if (Objects.equals(className, ObjectEntryFolder.class.getName())) {
 			ObjectEntryFolder objectEntryFolder =
 				_objectEntryFolderLocalService.getObjectEntryFolder(classPK);
 
@@ -296,6 +308,9 @@ public class PermissionsComponentSectionFragmentRenderer
 		return PermissionUtil.getRoles(
 			className, objectEntryFolder.getGroupId(), themeDisplay);
 	}
+
+	@Reference
+	private DepotEntryLocalService _depotEntryLocalService;
 
 	@Reference(
 		target = "(filter.factory.key=" + ObjectDefinitionConstants.STORAGE_TYPE_DEFAULT + ")"

@@ -215,6 +215,22 @@ public class PermissionsComponentSectionFragmentRendererTest {
 	@Test
 	@TestInfo("LPD-116792")
 	public void testGetPropsDefaultPermissions() throws Exception {
+		Group group = _depotEntry.getGroup();
+
+		JSONObject spaceJSONObject = _updateDefaultPermissions(
+			group.getExternalReferenceCode(), DepotEntry.class.getName(),
+			JSONUtil.put(
+				"OBJECT_ENTRY_FOLDERS",
+				JSONUtil.put(
+					RoleConstants.GUEST, JSONUtil.put(ActionKeys.VIEW))));
+
+		Map<String, Object> props = _getProps(
+			DepotEntry.class.getName(), _depotEntry.getDepotEntryId(),
+			RandomTestUtil.randomString());
+
+		Assert.assertEquals(
+			spaceJSONObject.toMap(), props.get("defaultPermissions"));
+
 		ObjectEntryFolder objectEntryFolder = _addObjectEntryFolder(
 			ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_CONTENTS);
 
@@ -229,7 +245,7 @@ public class PermissionsComponentSectionFragmentRendererTest {
 				ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_CONTENTS,
 				contentsJSONObject));
 
-		Map<String, Object> props = _getProps(
+		props = _getProps(
 			ObjectEntryFolder.class.getName(),
 			objectEntryFolder.getObjectEntryFolderId(),
 			RandomTestUtil.randomString());
