@@ -190,17 +190,24 @@ public class PermissionsComponentSectionFragmentRenderer
 			String className, long classPK)
 		throws Exception {
 
-		if (!Objects.equals(className, ObjectEntryFolder.class.getName())) {
-			return Collections.emptyMap();
+		JSONObject jsonObject = null;
+
+		if (Objects.equals(className, ObjectEntryFolder.class.getName())) {
+			ObjectEntryFolder objectEntryFolder =
+				_objectEntryFolderLocalService.getObjectEntryFolder(classPK);
+
+			jsonObject = CMSDefaultPermissionUtil.getJSONObject(
+				objectEntryFolder.getCompanyId(), objectEntryFolder.getUserId(),
+				objectEntryFolder.getExternalReferenceCode(), className,
+				_filterFactory);
+		}
+		else if (className.startsWith(ObjectDefinition.class.getName())) {
+			jsonObject = _getObjectEntryDefaultPermissionsJSONObject(classPK);
 		}
 
-		ObjectEntryFolder objectEntryFolder =
-			_objectEntryFolderLocalService.getObjectEntryFolder(classPK);
-
-		JSONObject jsonObject = CMSDefaultPermissionUtil.getJSONObject(
-			objectEntryFolder.getCompanyId(), objectEntryFolder.getUserId(),
-			objectEntryFolder.getExternalReferenceCode(), className,
-			_filterFactory);
+		if (jsonObject == null) {
+			return Collections.emptyMap();
+		}
 
 		return jsonObject.toMap();
 	}
@@ -233,6 +240,34 @@ public class PermissionsComponentSectionFragmentRenderer
 		}
 
 		return ListUtil.fromArray("subfolders");
+	}
+
+	private JSONObject _getObjectEntryDefaultPermissionsJSONObject(
+			long objectEntryId)
+		throws Exception {
+
+		ObjectEntry objectEntry = _objectEntryLocalService.getObjectEntry(
+			objectEntryId);
+
+		JSONObject jsonObject =
+			CMSDefaultPermissionUtil.getCMSDefaultPermissionJSONObject(
+				objectEntry, _filterFactory);
+
+		if (jsonObject == null) {
+			return null;
+		}
+
+		ObjectEntryFolder rootObjectEntryFolder =
+			_objectEntryFolderLocalService.fetchObjectEntryFolder(
+				ObjectEntryFolderUtil.getRootObjectEntryFolderId(
+					objectEntry.getObjectEntryFolderId()));
+
+		if (rootObjectEntryFolder == null) {
+			return null;
+		}
+
+		return jsonObject.getJSONObject(
+			rootObjectEntryFolder.getExternalReferenceCode());
 	}
 
 	private Map<String, Object>[] _getRoles(

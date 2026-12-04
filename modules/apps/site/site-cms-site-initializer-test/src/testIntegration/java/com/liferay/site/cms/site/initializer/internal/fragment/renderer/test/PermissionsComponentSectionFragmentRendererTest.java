@@ -218,14 +218,16 @@ public class PermissionsComponentSectionFragmentRendererTest {
 		ObjectEntryFolder objectEntryFolder = _addObjectEntryFolder(
 			ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_CONTENTS);
 
+		JSONObject contentsJSONObject = JSONUtil.put(
+			RoleConstants.USER,
+			JSONUtil.putAll(ActionKeys.UPDATE, ActionKeys.VIEW));
+
 		JSONObject folderJSONObject = _updateDefaultPermissions(
 			objectEntryFolder.getExternalReferenceCode(),
 			ObjectEntryFolder.class.getName(),
 			JSONUtil.put(
 				ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_CONTENTS,
-				JSONUtil.put(
-					RoleConstants.USER,
-					JSONUtil.putAll(ActionKeys.UPDATE, ActionKeys.VIEW))));
+				contentsJSONObject));
 
 		Map<String, Object> props = _getProps(
 			ObjectEntryFolder.class.getName(),
@@ -234,6 +236,16 @@ public class PermissionsComponentSectionFragmentRendererTest {
 
 		Assert.assertEquals(
 			folderJSONObject.toMap(), props.get("defaultPermissions"));
+
+		ObjectEntry objectEntry = _addObjectEntry(
+			objectEntryFolder.getObjectEntryFolderId());
+
+		props = _getProps(
+			objectEntry.getModelClassName(), objectEntry.getObjectEntryId(),
+			RandomTestUtil.randomString());
+
+		Assert.assertEquals(
+			contentsJSONObject.toMap(), props.get("defaultPermissions"));
 	}
 
 	@Test
