@@ -11,6 +11,7 @@ import com.liferay.object.constants.ObjectEntryFolderConstants;
 import com.liferay.object.entry.folder.util.ObjectEntryFolderUtil;
 import com.liferay.object.model.ObjectEntryFolder;
 import com.liferay.object.service.ObjectEntryFolderLocalService;
+import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
@@ -133,6 +134,9 @@ public class PermissionsComponentSectionFragmentRenderer
 			_portal.escapeRedirect(
 				ParamUtil.getString(httpServletRequest, "redirect"))
 		).put(
+			"classExternalReferenceCode",
+			_getClassExternalReferenceCode(className, classPK)
+		).put(
 			"className", className
 		).put(
 			"classPK", classPK
@@ -152,6 +156,20 @@ public class PermissionsComponentSectionFragmentRenderer
 		}
 
 		return PermissionUtil.getActionsMap(httpServletRequest, themeDisplay);
+	}
+
+	private String _getClassExternalReferenceCode(
+			String className, long classPK)
+		throws Exception {
+
+		if (!Objects.equals(className, ObjectEntryFolder.class.getName())) {
+			return StringPool.BLANK;
+		}
+
+		ObjectEntryFolder objectEntryFolder =
+			_objectEntryFolderLocalService.getObjectEntryFolder(classPK);
+
+		return objectEntryFolder.getExternalReferenceCode();
 	}
 
 	private List<String> _getDefaultSections(String className, long classPK) {
