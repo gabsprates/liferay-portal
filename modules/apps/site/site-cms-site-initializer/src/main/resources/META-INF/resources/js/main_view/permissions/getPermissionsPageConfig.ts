@@ -4,14 +4,18 @@
  */
 
 import {OBJECT_ENTRY_FOLDER_CLASS_NAME} from '../../common/utils/constants';
-import {ActionsMap} from '../default_permission/DefaultPermissionTypes';
+import {
+	ActionsMap,
+	DefaultAssetTypes,
+} from '../default_permission/DefaultPermissionTypes';
 import {
 	DefaultSection,
-	OWN_PERMISSIONS,
 	PermissionsPageConfig,
 	PermissionsSection,
 } from './PermissionsPageConfig';
+import ContentOwnPermissionSection from './sections/ContentOwnPermissionSection';
 import ContentsDefaultPermissionSection from './sections/ContentsDefaultPermissionSection';
+import FileOwnPermissionSection from './sections/FileOwnPermissionSection';
 import FilesDefaultPermissionSection from './sections/FilesDefaultPermissionSection';
 import FolderOwnPermissionSection from './sections/FolderOwnPermissionSection';
 import SubfoldersDefaultPermissionSection from './sections/SubfoldersDefaultPermissionSection';
@@ -40,11 +44,11 @@ function getOwnSection(
 		return new FolderOwnPermissionSection(actions, classPK);
 	}
 
-	return {
-		actions: [],
-		key: OWN_PERMISSIONS,
-		label: Liferay.Language.get('permissions'),
-	};
+	if (actions[DefaultAssetTypes.L_FILES]) {
+		return new FileOwnPermissionSection(actions);
+	}
+
+	return new ContentOwnPermissionSection(actions);
 }
 
 export default function getPermissionsPageConfig({

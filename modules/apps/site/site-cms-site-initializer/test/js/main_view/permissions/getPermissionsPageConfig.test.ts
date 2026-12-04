@@ -38,4 +38,17 @@ describe('getPermissionsPageConfig', () => {
 			'subfolders': FOLDER_ACTIONS,
 		});
 	});
+
+	it('gives an item the actions of its own type', () => {
+		const {sections} = getPermissionsPageConfig({
+			actions: {L_FILES: FILE_ACTIONS},
+			className: 'com.liferay.object.model.ObjectDefinition#Z7P5',
+			classPK: 1,
+			defaultSections: [],
+		});
+
+		expect(getSectionActions(sections)).toEqual({
+			'own-permissions': FILE_ACTIONS,
+		});
+	});
 });

@@ -254,13 +254,27 @@ public class PermissionsComponentSectionFragmentRendererTest {
 	@Test
 	@TestInfo("LPD-116791")
 	public void testGetPropsWithObjectEntry() throws Exception {
-		ObjectEntry objectEntry = _addObjectEntry();
+		ObjectEntry objectEntry = _addObjectEntry(
+			_getRootObjectEntryFolderId(
+				ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_CONTENTS));
 
 		Map<String, Object> props = _getProps(
 			objectEntry.getModelClassName(), objectEntry.getObjectEntryId(),
 			RandomTestUtil.randomString());
 
-		Assert.assertEquals(Collections.emptyMap(), props.get("actions"));
+		Map<String, Map<String, Object>[]> actions =
+			(Map<String, Map<String, Object>[]>)props.get("actions");
+
+		Assert.assertEquals(
+			Collections.singleton(
+				ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_CONTENTS),
+			actions.keySet());
+
+		_assertActions(
+			actions.get(
+				ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_CONTENTS),
+			objectEntry.getModelClassName());
+
 		Assert.assertEquals(
 			Collections.emptyList(), props.get("defaultSections"));
 		Assert.assertArrayEquals(
@@ -338,7 +352,9 @@ public class PermissionsComponentSectionFragmentRendererTest {
 			mockHttpServletResponse.getRedirectedUrl());
 	}
 
-	private ObjectEntry _addObjectEntry() throws Exception {
+	private ObjectEntry _addObjectEntry(long objectEntryFolderId)
+		throws Exception {
+
 		ObjectDefinition objectDefinition =
 			_objectDefinitionLocalService.
 				getObjectDefinitionByExternalReferenceCode(
@@ -352,9 +368,7 @@ public class PermissionsComponentSectionFragmentRendererTest {
 
 		return _objectEntryLocalService.addObjectEntry(
 			_depotEntry.getGroupId(), TestPropsValues.getUserId(),
-			objectDefinition.getObjectDefinitionId(),
-			_getRootObjectEntryFolderId(
-				ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_CONTENTS),
+			objectDefinition.getObjectDefinitionId(), objectEntryFolderId,
 			"en_US",
 			HashMapBuilder.<String, Serializable>put(
 				"content_i18n",

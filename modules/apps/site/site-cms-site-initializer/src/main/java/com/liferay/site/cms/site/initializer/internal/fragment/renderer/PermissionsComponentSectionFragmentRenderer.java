@@ -10,9 +10,12 @@ import com.liferay.fragment.renderer.FragmentRendererContext;
 import com.liferay.object.constants.ObjectDefinitionConstants;
 import com.liferay.object.constants.ObjectEntryFolderConstants;
 import com.liferay.object.entry.folder.util.ObjectEntryFolderUtil;
+import com.liferay.object.model.ObjectDefinition;
+import com.liferay.object.model.ObjectEntry;
 import com.liferay.object.model.ObjectEntryFolder;
 import com.liferay.object.rest.filter.factory.FilterFactory;
 import com.liferay.object.service.ObjectEntryFolderLocalService;
+import com.liferay.object.service.ObjectEntryLocalService;
 import com.liferay.petra.sql.dsl.expression.Predicate;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
@@ -132,7 +135,8 @@ public class PermissionsComponentSectionFragmentRenderer
 			ActionKeys.PERMISSIONS);
 
 		return HashMapBuilder.<String, Object>put(
-			"actions", _getActions(className, httpServletRequest, themeDisplay)
+			"actions",
+			_getActions(className, classPK, httpServletRequest, themeDisplay)
 		).put(
 			"backURL",
 			_portal.escapeRedirect(
@@ -151,14 +155,35 @@ public class PermissionsComponentSectionFragmentRenderer
 	}
 
 	private Map<String, Map<String, Object>[]> _getActions(
-		String className, HttpServletRequest httpServletRequest,
-		ThemeDisplay themeDisplay) {
+			String className, long classPK,
+			HttpServletRequest httpServletRequest, ThemeDisplay themeDisplay)
+		throws Exception {
 
-		if (!Objects.equals(className, ObjectEntryFolder.class.getName())) {
+		if (Objects.equals(className, ObjectEntryFolder.class.getName())) {
+			return PermissionUtil.getActionsMap(
+				httpServletRequest, themeDisplay);
+		}
+
+		if (!className.startsWith(ObjectDefinition.class.getName())) {
 			return Collections.emptyMap();
 		}
 
-		return PermissionUtil.getActionsMap(httpServletRequest, themeDisplay);
+		ObjectEntry objectEntry = _objectEntryLocalService.getObjectEntry(
+			classPK);
+
+		ObjectEntryFolder rootObjectEntryFolder =
+			_objectEntryFolderLocalService.fetchObjectEntryFolder(
+				ObjectEntryFolderUtil.getRootObjectEntryFolderId(
+					objectEntry.getObjectEntryFolderId()));
+
+		if (rootObjectEntryFolder == null) {
+			return Collections.emptyMap();
+		}
+
+		return HashMapBuilder.<String, Map<String, Object>[]>put(
+			rootObjectEntryFolder.getExternalReferenceCode(),
+			PermissionUtil.getActions(className, httpServletRequest)
+		).build();
 	}
 
 	private Map<String, Object> _getDefaultPermissions(
@@ -235,6 +260,9 @@ public class PermissionsComponentSectionFragmentRenderer
 
 	@Reference
 	private ObjectEntryFolderLocalService _objectEntryFolderLocalService;
+
+	@Reference
+	private ObjectEntryLocalService _objectEntryLocalService;
 
 	@Reference
 	private Portal _portal;
