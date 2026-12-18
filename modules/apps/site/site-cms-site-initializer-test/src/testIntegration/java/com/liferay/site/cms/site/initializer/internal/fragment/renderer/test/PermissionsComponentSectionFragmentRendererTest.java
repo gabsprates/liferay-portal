@@ -104,7 +104,7 @@ public class PermissionsComponentSectionFragmentRendererTest {
 	}
 
 	@Test
-	@TestInfo("LPD-116791")
+	@TestInfo({"LPD-114063", "LPD-116791"})
 	public void testGetProps() throws Exception {
 		ObjectEntryFolder objectEntryFolder = _addObjectEntryFolder(
 			ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_CONTENTS);
@@ -161,6 +161,8 @@ public class PermissionsComponentSectionFragmentRendererTest {
 		Assert.assertFalse(
 			roles.containsKey(DepotRolesConstants.DESIGN_LIBRARY_OWNER));
 		Assert.assertTrue(roles.containsKey(RoleConstants.GUEST));
+
+		_testGetPropsWithDepotEntry();
 	}
 
 	@Test
@@ -179,7 +181,7 @@ public class PermissionsComponentSectionFragmentRendererTest {
 	}
 
 	@Test
-	@TestInfo("LPD-116791")
+	@TestInfo({"LPD-114063", "LPD-116791"})
 	public void testGetPropsWithObjectEntry() throws Exception {
 		ObjectEntry objectEntry = _addObjectEntry();
 
@@ -187,7 +189,18 @@ public class PermissionsComponentSectionFragmentRendererTest {
 			objectEntry.getModelClassName(), objectEntry.getObjectEntryId(),
 			RandomTestUtil.randomString());
 
-		Assert.assertEquals(Collections.emptyMap(), props.get("actions"));
+		Map<String, Map<String, Object>[]> actions =
+			(Map<String, Map<String, Object>[]>)props.get("actions");
+
+		_assertActions(
+			actions.get(
+				ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_CONTENTS),
+			objectEntry.getModelClassName());
+		Assert.assertEquals(
+			Collections.singleton(
+				ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_CONTENTS),
+			actions.keySet());
+
 		Assert.assertEquals(
 			StringPool.BLANK, props.get("classExternalReferenceCode"));
 		Assert.assertEquals(
@@ -369,6 +382,23 @@ public class PermissionsComponentSectionFragmentRendererTest {
 					_depotEntry.getCompanyId());
 
 		return objectEntryFolder.getObjectEntryFolderId();
+	}
+
+	private void _testGetPropsWithDepotEntry() throws Exception {
+		Map<String, Object> props = _getProps(
+			DepotEntry.class.getName(), _depotEntry.getDepotEntryId(),
+			RandomTestUtil.randomString());
+
+		Map<String, Map<String, Object>[]> actions =
+			(Map<String, Map<String, Object>[]>)props.get("actions");
+
+		_assertActions(actions.get("SPACE"), DepotEntry.class.getName());
+		Assert.assertEquals(
+			SetUtil.fromArray(
+				ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_CONTENTS,
+				ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_FILES,
+				"OBJECT_ENTRY_FOLDERS", "SPACE"),
+			actions.keySet());
 	}
 
 	@Inject

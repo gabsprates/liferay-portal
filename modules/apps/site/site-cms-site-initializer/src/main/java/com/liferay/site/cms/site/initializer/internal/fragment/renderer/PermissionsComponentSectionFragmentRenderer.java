@@ -5,12 +5,16 @@
 
 package com.liferay.site.cms.site.initializer.internal.fragment.renderer;
 
+import com.liferay.depot.model.DepotEntry;
 import com.liferay.fragment.renderer.FragmentRenderer;
 import com.liferay.fragment.renderer.FragmentRendererContext;
 import com.liferay.object.constants.ObjectEntryFolderConstants;
 import com.liferay.object.entry.folder.util.ObjectEntryFolderUtil;
+import com.liferay.object.model.ObjectDefinition;
+import com.liferay.object.model.ObjectEntry;
 import com.liferay.object.model.ObjectEntryFolder;
 import com.liferay.object.service.ObjectEntryFolderLocalService;
+import com.liferay.object.service.ObjectEntryLocalService;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
@@ -129,16 +133,7 @@ public class PermissionsComponentSectionFragmentRenderer
 
 		return HashMapBuilder.<String, Object>put(
 			"actions",
-			() -> {
-				if (!Objects.equals(
-						className, ObjectEntryFolder.class.getName())) {
-
-					return Collections.emptyMap();
-				}
-
-				return PermissionUtil.getActionsMap(
-					httpServletRequest, themeDisplay);
-			}
+			_getActions(className, classPK, httpServletRequest, themeDisplay)
 		).put(
 			"backURL",
 			_portal.escapeRedirect(
@@ -178,6 +173,49 @@ public class PermissionsComponentSectionFragmentRenderer
 		).build();
 	}
 
+	private Map<String, Map<String, Object>[]> _getActions(
+			String className, long classPK,
+			HttpServletRequest httpServletRequest, ThemeDisplay themeDisplay)
+		throws Exception {
+
+		if (Objects.equals(className, DepotEntry.class.getName())) {
+			Map<String, Map<String, Object>[]> actions =
+				PermissionUtil.getActionsMap(httpServletRequest, themeDisplay);
+
+			actions.put(
+				"SPACE",
+				PermissionUtil.getActions(className, httpServletRequest));
+
+			return actions;
+		}
+
+		if (Objects.equals(className, ObjectEntryFolder.class.getName())) {
+			return PermissionUtil.getActionsMap(
+				httpServletRequest, themeDisplay);
+		}
+
+		if (!className.startsWith(ObjectDefinition.class.getName())) {
+			return Collections.emptyMap();
+		}
+
+		ObjectEntry objectEntry = _objectEntryLocalService.getObjectEntry(
+			classPK);
+
+		ObjectEntryFolder rootObjectEntryFolder =
+			_objectEntryFolderLocalService.fetchObjectEntryFolder(
+				ObjectEntryFolderUtil.getRootObjectEntryFolderId(
+					objectEntry.getObjectEntryFolderId()));
+
+		if (rootObjectEntryFolder == null) {
+			return Collections.emptyMap();
+		}
+
+		return HashMapBuilder.<String, Map<String, Object>[]>put(
+			rootObjectEntryFolder.getExternalReferenceCode(),
+			PermissionUtil.getActions(className, httpServletRequest)
+		).build();
+	}
+
 	private List<String> _getDefaultSections(String className, long classPK) {
 		if (!Objects.equals(className, ObjectEntryFolder.class.getName())) {
 			return Collections.emptyList();
@@ -213,6 +251,9 @@ public class PermissionsComponentSectionFragmentRenderer
 
 	@Reference
 	private ObjectEntryFolderLocalService _objectEntryFolderLocalService;
+
+	@Reference
+	private ObjectEntryLocalService _objectEntryLocalService;
 
 	@Reference
 	private Portal _portal;
